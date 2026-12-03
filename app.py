@@ -96,34 +96,126 @@ def check_tunnel() -> dict:
             pass
 
 
+def _mask_phone(phone: str) -> str:
+    s = (phone or "").strip()
+    if len(s) >= 7:
+        return f"{s[:3]}****{s[-4:]}"
+    return s
+
+
 def read_caiyun_stats() -> dict:
+    disabled = {
+        "enabled": False, "ok": False, "accounts": 0, "total_accounts": 0,
+        "warning_accounts": 0, "clouds": 0, "today_diff": 0, "list": [],
+    }
     if CAIYUN_ENV is None or not CAIYUN_ENV.exists():
-        return {"enabled": False, "ok": False, "accounts": 0, "clouds": 0}
+        return disabled
+    failed = dict(disabled, enabled=True)
     mysql_pw = ""
     for line in CAIYUN_ENV.read_text(encoding="utf-8", errors="ignore").splitlines():
         if line.startswith("MYSQL_ROOT_PASSWORD="):
             mysql_pw = line.split("=", 1)[1].strip()
             break
     if not mysql_pw:
-        return {"enabled": True, "ok": False, "accounts": 0, "clouds": 0}
+        return failed
     try:
         env = dict(os.environ, MYSQL_PWD=mysql_pw)
+        sql = (
+            "SELECT a.id, COALESCE(NULLIF(TRIM(a.remark),''), ''), COALESCE(a.phone,''), "
+            "COALESCE(a.cloud_count,0), COALESCE(a.is_active,0), COALESCE(a.jwt_error_count,0), "
+            "COALESCE(a.expire_at,0), COALESCE(cs.cloud_diff,0) "
+            "FROM accounts a "
+            "LEFT JOIN cloud_stats cs ON cs.account_id = a.id AND cs.date = CURDATE() AND cs.deleted_at IS NULL "
+            "WHERE a.deleted_at IS NULL "
+            "ORDER BY a.is_active DESC, a.cloud_count DESC, a.id ASC;"
+        )
         out = subprocess.check_output(
             [
                 "docker", "exec", "-e", f"MYSQL_PWD={mysql_pw}", CAIYUN_MYSQL_CONTAINER,
-                "mysql", "-uroot", "-D", "caiyun", "-N", "-B", "-e",
-                "SELECT COUNT(*), COALESCE(SUM(cloud_count),0) FROM accounts WHERE is_active=1 AND deleted_at IS NULL;"
+                "mysql", "--default-character-set=utf8mb4", "-uroot", "-D", "caiyun", "-N", "-B", "-e", sql,
             ],
             stderr=subprocess.DEVNULL,
-            timeout=3,
+            timeout=4,
             env=env,
-        ).decode("utf-8", errors="ignore").strip()
-        parts = out.split()
-        if len(parts) >= 2:
-            return {"enabled": True, "ok": True, "accounts": int(parts[0]), "clouds": int(parts[1])}
+        ).decode("utf-8", errors="replace").strip()
+        now_sec = time.time()
+        acct_list = []
+        active_cnt = 0
+        warn_cnt = 0
+        total_clouds = 0
+        total_diff = 0
+        for line in out.splitlines():
+            if not line.strip():
+                continue
+            cols = line.split("\t")
+            if len(cols) < 8:
+                continue
+            aid = int(cols[0])
+            remark = cols[1].strip()
+            phone_masked = _mask_phone(cols[2])
+            clouds = int(cols[3] or 0)
+            is_active = int(cols[4] or 0) == 1
+            jwt_err = int(cols[5] or 0)
+            exp_raw = int(cols[6] or 0)
+            today_diff = int(cols[7] or 0)
+
+            days_left = None
+            if exp_raw > 0:
+                exp_sec = exp_raw / 1000.0 if exp_raw > 10**11 else float(exp_raw)
+                days_left = int((exp_sec - now_sec) // 86400)
+
+            if not is_active:
+                health = "off"
+                status_label = "已停用"
+            elif days_left is not None and days_left < 0:
+                health = "off"
+                status_label = "已过期"
+            elif jwt_err > 0:
+                health = "warn"
+                status_label = f"Token异常({jwt_err})"
+            elif days_left is not None and days_left <= 3:
+                health = "warn"
+                status_label = f"剩{days_left}天"
+            elif days_left is not None:
+                health = "ok"
+                status_label = f"剩{days_left}天"
+            else:
+                health = "ok"
+                status_label = "正常"
+
+            if is_active:
+                active_cnt += 1
+                total_clouds += clouds
+                total_diff += today_diff
+            if health != "ok":
+                warn_cnt += 1
+
+            acct_list.append({
+                "id": aid,
+                "remark": remark,
+                "phone_masked": phone_masked,
+                "clouds": clouds,
+                "today_diff": today_diff,
+                "is_active": is_active,
+                "jwt_error_count": jwt_err,
+                "days_left": days_left,
+                "health": health,
+                "status_label": status_label,
+            })
+
+        return {
+            "enabled": True,
+            "ok": True,
+            "accounts": active_cnt,
+            "total_accounts": len(acct_list),
+            "warning_accounts": warn_cnt,
+            "clouds": total_clouds,
+            "today_diff": total_diff,
+            "list": acct_list,
+        }
     except Exception:
         pass
-    return {"enabled": True, "ok": False, "accounts": 0, "clouds": 0}
+    return failed
 
 
 def probe_one(item: dict) -> tuple[str, dict]:

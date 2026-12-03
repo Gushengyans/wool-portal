@@ -9,7 +9,8 @@
 - **常用直达自动置顶**：记录每次点击访问次数（落盘至 `visits.json`），高频项目自动浮到顶部快捷栏。
 - **网页内可视化管理**：点右上角「添加项目」或悬浮卡片点编辑/删除，无需手改代码，修改原子写回 `services.json`。
 - **高效快捷键与移动端适配**：支持 `⌘K` / `/` 全局搜索（按回车直达首个匹配项）；支持 iPhone Safari「添加到主屏幕」以独立图标打开。
-- **可选实时脉搏扩展**：通过环境变量按需开启出口代理隧道健康检测，或联动 `caiyun-fnos` 实时显示移动云盘账号数与云朵总数（不配置则自动隐藏，零报错）。
+- **移动云盘多账号通栏看板（可选）**：联动 `caiyun-fnos` 实时读取每个账号的备注、脱敏手机号、各自云朵数、今日新增增量、剩余有效期与 Token 异常告警，多号横排一目了然（未配置则自动隐藏，零报错）。
+- **Antigravity 2.0 原生可视化插件**：内置 [`antigravity-plugin/`](antigravity-plugin/) 目录，支持在 Antigravity 左侧栏与右侧辅助面板 `+` 号随时打开中控台，内置可选 **SSH ControlMaster 跳板隧道** 加速与断线自动重建。
 
 ---
 
@@ -51,6 +52,11 @@ sudo nano /etc/systemd/system/wool-portal.service
 sudo systemctl daemon-reload
 sudo systemctl enable --now wool-portal.service
 ```
+
+
+### 方式四：安装 Antigravity 2.0 原生可视化插件
+
+如果你使用 Google Antigravity，可直接把本仓库自带的 [`antigravity-plugin/`](antigravity-plugin/) 复制到 `~/.gemini/config/plugins/wool-portal/`，并在 `mcp_config.json` 中填入你的 `WOOL_PORTAL_URL`（可选开启 `WOOL_JUMP_ENABLED=1` 经 SSH 跳板机低延迟连接）。详见 [antigravity-plugin/README.md](antigravity-plugin/README.md)。
 
 ---
 

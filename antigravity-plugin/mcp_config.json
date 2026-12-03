@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "wool-portal": {
+      "command": "/usr/bin/python3",
+      "args": [
+        "${PLUGIN_ROOT}/server.py"
+      ],
+      "env": {
+        "WOOL_PORTAL_URL": "http://127.0.0.1:8888",
+        "WOOL_JUMP_ENABLED": "0",
+        "WOOL_JUMP_HOST": "",
+        "WOOL_JUMP_USER": "ubuntu",
+        "WOOL_JUMP_KEY": ""
+      }
+    }
+  }
+}

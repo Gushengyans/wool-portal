@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>羊毛中控台</title>
+<style>
+  :root {
+    --canvas: var(--color-background-primary, #F3F5F8);
+    --card: var(--color-background-secondary, #FFFFFF);
+    --subtle: var(--color-background-tertiary, #EAEFF5);
+    --ink: var(--color-text-primary, #141B26);
+    --ink2: var(--color-text-secondary, #4A5568);
+    --ink3: var(--color-text-tertiary, #7A8699);
+    --border: var(--color-border-primary, rgba(20, 27, 38, .10));
+    --border-strong: rgba(20, 27, 38, .18);
+    --brand: #1E5EFF;
+    --brand-soft: rgba(30, 94, 255, .11);
+    --ok: #0D9F6E;
+    --ok-soft: rgba(13, 159, 110, .13);
+    --bad: #DC2626;
+    --bad-soft: rgba(220, 38, 38, .13);
+    --shadow-sm: 0 1px 2px rgba(20, 27, 38, .04);
+    --shadow-md: 0 8px 20px -8px rgba(20, 27, 38, .12);
+    --font: var(--font-sans, "PingFang SC", "SF Pro Display", "Hiragino Sans GB", system-ui, sans-serif);
+    --r-lg: 14px;
+    --r-md: 10px;
+    --r-sm: 8px;
+  }
+  :root[data-theme="dark"] {
+    --canvas: var(--color-background-primary, #0D121A);
+    --card: var(--color-background-secondary, #151D29);
+    --subtle: var(--color-background-tertiary, #1C2636);
+    --ink: var(--color-text-primary, #EEF2F8);
+    --ink2: var(--color-text-secondary, #A6B3C6);
+    --ink3: var(--color-text-tertiary, #6F7F96);
+    --border: var(--color-border-primary, rgba(148, 163, 184, .16));
+    --border-strong: rgba(148, 163, 184, .28);
+    --brand: #4C82FF;
+    --brand-soft: rgba(76, 130, 255, .16);
+    --ok: #22C58B;
+    --ok-soft: rgba(34, 197, 139, .15);
+    --bad: #F87171;
+    --bad-soft: rgba(248, 113, 113, .15);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, .28);
+    --shadow-md: 0 12px 24px -8px rgba(0, 0, 0, .48);
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 14px 14px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* 顶栏 */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-mark {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: var(--brand);
+    display: grid; place-items: center;
+    color: #fff; flex-shrink: 0;
+    box-shadow: 0 4px 12px -2px rgba(30, 94, 255, .38);
+  }
+  .brand-mark svg { width: 19px; height: 19px; }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand p { margin: 1px 0 0; font-size: 11px; color: var(--ink3); }
+
+  .actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .btn {
+    height: 32px; padding: 0 11px;
+    border-radius: var(--r-sm);
+    border: 1px solid var(--border);
+    background: var(--card); color: var(--ink);
+    font-size: 12px; font-weight: 500;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    box-shadow: var(--shadow-sm);
+    transition: border-color .15s, background .15s;
+  }
+  .btn:hover { border-color: var(--border-strong); background: var(--subtle); }
+  .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+  .spin { animation: rot .8s linear infinite; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+
+  /* 实时脉搏条 */
+  .pulse-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px 14px; padding: 10px 14px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--r-md); box-shadow: var(--shadow-sm);
+    font-size: 12px; font-variant-numeric: tabular-nums;
+  }
+  .pulse-left { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+  .pulse-item { display: inline-flex; align-items: center; gap: 6px; color: var(--ink2); }
+  .pulse-item strong { color: var(--ink); font-weight: 650; }
+  .vdiv { width: 1px; height: 12px; background: var(--border); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink3); flex-shrink: 0; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .dot.bad { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
+  .dot.lan { background: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .pulse-time { font-size: 11px; color: var(--ink3); }
+
+  /* 搜索与分类 */
+  .controls { display: flex; flex-direction: column; gap: 8px; }
+  .search-wrap { position: relative; display: flex; align-items: center; }
+  .search-wrap svg {
+    position: absolute; left: 11px; width: 14px; height: 14px; color: var(--ink3); pointer-events: none;
+  }
+  .search-wrap input {
+    width: 100%; height: 36px; padding: 0 42px 0 34px;
+    border-radius: 999px; border: 1px solid var(--border);
+    background: var(--card); color: var(--ink); font-size: 13px; outline: none;
+  }
+  .search-wrap input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  .kbd {
+    position: absolute; right: 10px; font-size: 10px; color: var(--ink3);
+    background: var(--subtle); padding: 2px 6px; border-radius: 5px; pointer-events: none;
+  }
+
+  .freq-strip { display: none; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .freq-strip.show { display: flex; }
+  .freq-label { font-size: 11px; color: var(--ink3); font-weight: 600; }
+  .freq-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--ink); font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .freq-pill:hover { border-color: var(--brand); color: var(--brand); }
+  .freq-cnt { font-size: 11px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tab {
+    height: 29px; padding: 0 11px; border-radius: 999px;
+    border: 1px solid transparent; background: transparent; color: var(--ink2);
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .tab:hover { background: var(--subtle); color: var(--ink); }
+  .tab.active { background: var(--ink); color: var(--card); }
+  .tab .cnt { font-size: 10px; opacity: .75; font-variant-numeric: tabular-nums; }
+
+  /* 分组卡片 */
+  .section { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+  .sec-hd { display: flex; align-items: center; justify-content: space-between; }
+  .sec-title { display: flex; align-items: center; gap: 7px; margin: 0; font-size: 13px; font-weight: 700; }
+  .sec-bar { width: 3px; height: 13px; border-radius: 2px; background: var(--brand); }
+  .section.featured .sec-bar { background: var(--ok); }
+  .sec-meta { font-size: 11px; color: var(--ink3); font-variant-numeric: tabular-nums; }
+
+  .grid-featured {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .grid-regular {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 9px;
+  }
+
+  .card {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 13px 14px;
+    box-shadow: var(--shadow-sm);
+    display: flex; flex-direction: column; gap: 9px;
+    cursor: pointer;
+    transition: border-color .15s, box-shadow .15s, transform .15s;
+  }
+  .card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+  .card.is-featured { border-top: 2.5px solid var(--accent, var(--brand)); }
+
+  .card-top { display: flex; align-items: flex-start; gap: 11px; }
+  .card-ic {
+    width: 36px; height: 36px; border-radius: 10px;
+    display: grid; place-items: center; flex-shrink: 0;
+    background: color-mix(in srgb, var(--accent, var(--brand)) 14%, transparent);
+    color: var(--accent, var(--brand));
+  }
+  .card-ic svg { width: 18px; height: 18px; }
+  .card-body { min-width: 0; flex: 1; padding-right: 40px; }
+  .card-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .card-name { font-size: 14px; font-weight: 700; color: var(--ink); }
+  .badge {
+    font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 5px;
+    background: var(--subtle); color: var(--ink2);
+  }
+  .badge.sh { background: var(--ok-soft); color: var(--ok); }
+  .card-desc {
+    margin: 4px 0 0; font-size: 12px; color: var(--ink2); line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+
+  .card-ft {
+    margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 11px; color: var(--ink3); font-variant-numeric: tabular-nums;
+  }
+  .st-pill { display: inline-flex; align-items: center; gap: 5px; }
+  .chip-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .live-chip {
+    padding: 2px 7px; border-radius: 5px; font-size: 11px; font-weight: 600;
+    background: var(--brand-soft); color: var(--brand); white-space: nowrap;
+  }
+  .live-chip.warn { background: var(--bad-soft); color: var(--bad); }
+
+  /* 移动云盘多账号通栏看板 */
+  .cy-strip {
+    margin-top: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 11px 13px;
+    box-shadow: var(--shadow-sm);
+  }
+  .cy-strip-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 9px;
+  }
+  .cy-strip-title {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap;
+  }
+  .cy-strip-cnt {
+    font-size: 11px; font-weight: 500; color: var(--ink3); white-space: nowrap;
+  }
+  .cy-strip-meta {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .cy-sum-val { font-size: 13px; font-weight: 800; color: var(--brand); white-space: nowrap; }
+  .cy-diff {
+    font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+    background: var(--ok-soft); color: var(--ok); white-space: nowrap;
+  }
+  .cy-warn-pill {
+    font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+    background: var(--bad-soft); color: var(--bad); white-space: nowrap;
+  }
+  .cy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+  }
+  .cy-card {
+    background: var(--subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    display: flex; flex-direction: column; gap: 6px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .cy-card:hover { border-color: var(--brand); background: var(--card); }
+  .cy-card.is-warn { border-color: color-mix(in srgb, #D97706 45%, var(--border)); }
+  .cy-card.is-off { border-color: color-mix(in srgb, var(--bad) 45%, var(--border)); opacity: .88; }
+  .cy-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .cy-who {
+    display: inline-flex; align-items: center; gap: 6px; min-width: 0;
+  }
+  .cy-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--ok); }
+  .cy-dot.warn { background: #D97706; }
+  .cy-dot.off { background: var(--bad); }
+  .cy-remark {
+    font-size: 13px; font-weight: 700; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cy-tag {
+    font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 5px;
+    background: var(--card); border: 1px solid var(--border); color: var(--ink3);
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .cy-tag.warn { background: rgba(217, 119, 6, 0.12); border-color: transparent; color: #B45309; }
+  .cy-tag.off { background: var(--bad-soft); border-color: transparent; color: var(--bad); }
+  .cy-bot {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .cy-phone { font-size: 11.5px; color: var(--ink3); white-space: nowrap; }
+  .cy-nums { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .cy-clouds { font-size: 14px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+  .cy-unit { font-size: 11px; font-weight: 500; color: var(--ink3); margin-left: 2px; }
+  .cy-delta { font-size: 11px; font-weight: 700; color: var(--ok); white-space: nowrap; }
+  .cy-empty { font-size: 12px; color: var(--ink3); padding: 4px 0; }
+  .subbtn {
+    padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 500;
+    background: var(--subtle); border: 1px solid var(--border); color: var(--ink2); cursor: pointer;
+  }
+  .subbtn:hover { border-color: var(--brand); color: var(--brand); }
+
+  .card-ops {
+    position: absolute; top: 10px; right: 10px;
+    display: flex; gap: 3px; opacity: 0; transition: opacity .15s;
+  }
+  .card:hover .card-ops, .card:focus-within .card-ops { opacity: 1; }
+  .op {
+    width: 24px; height: 24px; border-radius: 6px;
+    border: 1px solid var(--border); background: var(--card); color: var(--ink3);
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .op:hover { color: var(--brand); border-color: var(--brand); }
+  .op.del:hover { color: var(--bad); border-color: var(--bad); }
+  .op svg { width: 12px; height: 12px; }
+
+  .err-box {
+    padding: 16px; border-radius: var(--r-md);
+    background: var(--bad-soft); color: var(--bad);
+    border: 1px solid var(--bad); font-size: 12px;
+  }
+  .empty {
+    padding: 28px 14px; text-align: center; color: var(--ink3);
+    border: 1px dashed var(--border-strong); border-radius: var(--r-md);
+  }
+
+  /* 弹窗 */
+  .backdrop {
+    position: fixed; inset: 0; background: rgba(13, 18, 26, .52);
+    display: none; align-items: center; justify-content: center; padding: 12px; z-index: 40;
+  }
+  .backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 420px; background: var(--card);
+    border: 1px solid var(--border); border-radius: var(--r-lg);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .35); overflow: hidden;
+  }
+  .modal-hd {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-hd h2 { margin: 0; font-size: 14px; }
+  .modal-bd { padding: 14px 16px; display: grid; gap: 10px; }
+  .field { display: grid; gap: 4px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--ink2); }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 7px 9px; border-radius: var(--r-sm);
+    border: 1px solid var(--border); background: var(--canvas); color: var(--ink);
+    font-size: 12px; font-family: inherit; outline: none;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--brand); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .modal-ft {
+    padding: 10px 16px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 6px;
+  }
+
+  .toast {
+    position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%) translateY(10px);
+    background: var(--ink); color: var(--card);
+    padding: 7px 14px; border-radius: 999px; font-size: 12px;
+    opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.err { background: var(--bad); color: #fff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9.5 13 2 2 4-4.5"/>
+        </svg>
+      </div>
+      <div>
+        <h1 id="title">羊毛中控台</h1>
+        <p id="sub">上海移动硬熔断集群与服务直达</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btnWeb" class="btn" type="button" title="在浏览器中打开独立网页版">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        <span>网页版</span>
+      </button>
+      <button id="btnRefresh" class="btn" type="button">
+        <svg id="refIc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        <span>刷新</span>
+      </button>
+      <button id="btnAdd" class="btn primary" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>添加</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="pulse-bar">
+    <div class="pulse-left">
+      <span class="pulse-item"><span id="tDot" class="dot"></span><strong id="tTxt">隧道检测中</strong></span>
+      <span class="vdiv"></span>
+      <span class="pulse-item"><span>移动云盘</span><strong id="cyTxt">--</strong></span>
+      <span class="vdiv"></span>
+      <span class="pulse-item"><span>在线</span><strong id="onTxt">-- / --</strong></span>
+    </div>
+    <span id="updTxt" class="pulse-time">加载中</span>
+  </section>
+
+  <div class="controls">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="qInput" type="search" placeholder="搜索项目名称、标签或简介，回车直达" autocomplete="off" />
+      <span class="kbd">/</span>
+    </div>
+    <div id="freqStrip" class="freq-strip"></div>
+    <div id="tabs" class="tabs"></div>
+  </div>
+
+  <main id="main"><div class="empty">正在读取羊毛中控台实时状态…</div></main>
+</div>
+
+<div id="backdrop" class="backdrop">
+  <div class="modal">
+    <div class="modal-hd">
+      <h2 id="mTitle">添加项目</h2>
+      <button id="btnCloseM" class="op" type="button" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="itemForm">
+      <div class="modal-bd">
+        <div class="row2">
+          <div class="field"><label>所属分组</label><select id="fGroup"></select></div>
+          <div class="field"><label>标签</label><input id="fBadge" type="text" placeholder="例如：内网 / 节点A" /></div>
+        </div>
+        <div class="field"><label>项目名称 *</label><input id="fName" type="text" required placeholder="例如：京东签到面板" /></div>
+        <div class="field"><label>访问地址 URL *</label><input id="fUrl" type="url" required placeholder="http://192.168.1.10:8080" /></div>
+        <div class="field"><label>简介说明</label><textarea id="fDesc" rows="2" placeholder="一句话说明用途"></textarea></div>
+        <div class="row2">
+          <div class="field">
+            <label>图标</label>
+            <select id="fIcon">
+              <option value="cloud">云盘</option><option value="dragon">青龙 / 脚本</option>
+              <option value="spark">签到 / 活动</option><option value="bird">AI 网关</option>
+              <option value="cpu">研发台</option><option value="layers">API 聚合</option>
+              <option value="compass">控制台</option><option value="globe">订阅网络</option>
+              <option value="shield">反代安全</option><option value="folder">轻网盘</option>
+              <option value="server">NAS 主机</option><option value="mail">信箱通知</option>
+            </select>
+          </div>
+          <div class="field"><label>主题色</label><input id="fAccent" type="color" value="#1E5EFF" style="height:32px;padding:2px;" /></div>
+        </div>
+        <div class="field"><label>探活地址（可选）</label><input id="fProbe" type="text" placeholder="留空标为内网直达" /></div>
+      </div>
+      <div class="modal-ft">
+        <button id="btnCancel" class="btn" type="button">取消</button>
+        <button class="btn primary" type="submit">保存并同步</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  const ICONS = {
+    cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><path d="m9.5 13.2 1.8 1.8 3.7-4"/>',
+    dragon: '<path d="M4 17 10 11 4 5"/><path d="M12 19h8"/><path d="M13 7h7"/><path d="M16 13h4"/>',
+    spark: '<path d="M12 2 14.8 9.2 22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8Z"/>',
+    bird: '<path d="M16 7h.01"/><path d="M3.4 18H12a8 8 0 0 0 8-8V7a4 4 0 0 0-7.28-2.3L2 20"/>',
+    cpu: '<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/>',
+    layers: '<path d="m12 2 9 4.5-9 4.5-9-4.5L12 2Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 17.5 9 4.5 9-4.5"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18Z"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+    server: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'
+  };
+
+  let nextId = 1;
+  const pending = new Map();
+  let SNAP = null;
+  let activeGroup = "all";
+  let query = "";
+  let editingRef = null;
+  let toastTimer = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  function applyHostContext(ctx) {
+    if (!ctx) return;
+    if (ctx.theme) {
+      document.documentElement.dataset.theme = ctx.theme;
+      document.documentElement.style.colorScheme = ctx.theme === "dark" ? "dark" : "light";
+    }
+    const vars = ctx.styles && ctx.styles.variables;
+    if (vars && typeof vars === "object") {
+      for (const [k, v] of Object.entries(vars)) {
+        if (k.startsWith("--") && typeof v === "string") document.documentElement.style.setProperty(k, v);
+      }
+    }
+  }
+  if (!document.documentElement.dataset.theme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+    document.documentElement.dataset.theme = "dark";
+  }
+
+  function rpcRequest(method, params) {
+    return new Promise((resolve, reject) => {
+      const id = nextId++;
+      pending.set(id, { resolve, reject });
+      window.parent.postMessage({ jsonrpc: "2.0", id, method, params: params || {} }, "*");
+      setTimeout(() => {
+        if (pending.has(id)) { pending.delete(id); reject(new Error("请求超时")); }
+      }, 20000);
+    });
+  }
+  function rpcNotify(method, params) {
+    window.parent.postMessage({ jsonrpc: "2.0", method, params: params || {} }, "*");
+  }
+  function callAction(action, extra) {
+    return rpcRequest("tools/call", {
+      name: "wool_panel_action",
+      arguments: { action, ...(extra || {}) }
+    }).then((res) => (res && res.structuredContent ? res.structuredContent : null));
+  }
+  function notifyResize() {
+    rpcNotify("ui/notifications/size-changed", {
+      width: document.documentElement.scrollWidth,
+      height: Math.min(800, Math.max(240, document.documentElement.scrollHeight))
+    });
+  }
+
+  function toast(msg, isErr) {
+    const el = $("toast");
+    clearTimeout(toastTimer);
+    if (!msg) { el.className = "toast"; return; }
+    el.className = "toast show" + (isErr ? " err" : "");
+    el.textContent = msg;
+    toastTimer = setTimeout(() => { el.className = "toast"; }, 2600);
+  }
+
+  function esc(s) {
+    return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function svgOf(name) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' +
+      (ICONS[name] || ICONS.spark) + '</svg>';
+  }
+
+  function openLink(url, itemId) {
+    if (itemId) {
+      callAction("visit", { id: itemId }).then((res) => {
+        if (res && res.visits && SNAP && SNAP.status) {
+          SNAP.status.visits = res.visits;
+          renderFrequent();
+        }
+      }).catch(() => {});
+    }
+    rpcRequest("ui/open-link", { url }).catch(() => {
+      callAction("open_url", { url }).catch((e) => toast(e.message, true));
+    });
+  }
+
+  function allItems() {
+    const cfg = SNAP && SNAP.config;
+    if (!cfg || !cfg.groups) return [];
+    const out = [];
+    for (const g of cfg.groups) for (const it of g.items || []) out.push({ group: g, item: it });
+    return out;
+  }
+
+  function renderFrequent() {
+    const strip = $("freqStrip");
+    const visits = (SNAP && SNAP.status && SNAP.status.visits) || {};
+    const ranked = allItems()
+      .map((x) => ({ ...x, count: Number(visits[x.item.id] || 0) }))
+      .filter((x) => x.count > 0)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+    if (!ranked.length) {
+      strip.classList.remove("show");
+      strip.innerHTML = "";
+      return;
+    }
+    strip.classList.add("show");
+    strip.innerHTML = '<span class="freq-label">常用直达</span>' + ranked.map(({ item, count }) =>
+      `<button type="button" class="freq-pill" data-url="${esc(item.url)}" data-id="${esc(item.id)}">
+        <span>${esc(item.name)}</span><span class="freq-cnt">${count}</span>
+      </button>`
+    ).join("");
+  }
+
+  function renderTabs() {
+    const cfg = SNAP && SNAP.config;
+    if (!cfg) return;
+    const total = allItems().length;
+    const list = [{ id: "all", name: "全部", cnt: total }]
+      .concat((cfg.groups || []).map((g) => ({ id: g.id, name: g.name, cnt: (g.items || []).length })));
+    $("tabs").innerHTML = list.map((t) =>
+      `<button type="button" class="tab ${activeGroup === t.id ? "active" : ""}" data-gid="${esc(t.id)}">
+        <span>${esc(t.name)}</span><span class="cnt">${t.cnt}</span>
+      </button>`
+    ).join("");
+  }
+
+  function renderMain() {
+    const main = $("main");
+    if (!SNAP || !SNAP.ok) {
+      main.innerHTML = `<div class="err-box" style="display:flex;align-items:center;justify-content:space-between;gap:12px;"><span>${esc((SNAP && SNAP.error) || "未获取到中控台数据，请点击右上角刷新。")}</span><button type="button" class="btn" id="btnRetryErr" style="flex-shrink:0;">重试</button></div>`;
+      const rb = $("btnRetryErr");
+      if (rb) rb.onclick = () => doRefresh(true);
+      notifyResize();
+      return;
+    }
+    const cfg = SNAP.config || {};
+    const st = SNAP.status || {};
+    const istMap = st.items || {};
+    const sections = [];
+
+    for (const g of cfg.groups || []) {
+      if (activeGroup !== "all" && activeGroup !== g.id) continue;
+      const items = (g.items || []).filter((it) => {
+        if (!query) return true;
+        return `${it.name} ${it.desc || ""} ${it.badge || ""} ${g.name} ${it.url}`.toLowerCase().includes(query);
+      });
+      if (!items.length) continue;
+
+      const isF = !!g.featured;
+      const cards = items.map((it) => {
+        const ist = istMap[it.id];
+        let stHtml = '<span class="st-pill"><span class="dot"></span><span>检测中</span></span>';
+        if (ist && ist.state === "up") stHtml = `<span class="st-pill"><span class="dot ok"></span><span>在线 ${ist.ms != null ? ist.ms + " ms" : ""}</span></span>`;
+        else if (ist && ist.state === "down") stHtml = '<span class="st-pill"><span class="dot bad"></span><span>离线</span></span>';
+        else if (ist && ist.state === "lan") stHtml = '<span class="st-pill"><span class="dot lan"></span><span>内网直达</span></span>';
+
+        let rightHtml = "";
+        if (it.live_metric === "caiyun" && st.caiyun && st.caiyun.ok) {
+          const cy = st.caiyun;
+          const warnCnt = Number(cy.warning_accounts || 0);
+          rightHtml += warnCnt > 0
+            ? `<span class="live-chip warn">${warnCnt} 号异常</span>`
+            : `<span class="live-chip">${Number(cy.accounts || 0)} 号 / ${Number(cy.clouds || 0).toLocaleString()} 云朵</span>`;
+        }
+        for (const lk of it.links || []) {
+          rightHtml += `<button type="button" class="subbtn" data-suburl="${esc(lk.url)}">${esc(lk.label)}</button>`;
+        }
+
+        const isSh = (it.badge || "").includes("上海");
+        return `
+          <div class="card ${isF ? "is-featured" : ""}" style="--accent:${esc(it.accent || "#1E5EFF")}"
+               tabindex="0" data-url="${esc(it.url)}" data-id="${esc(it.id)}" data-gid="${esc(g.id)}">
+            <div class="card-ops">
+              <button type="button" class="op" data-edit="${esc(it.id)}" data-gid="${esc(g.id)}" title="编辑">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>
+              <button type="button" class="op del" data-del="${esc(it.id)}" data-gid="${esc(g.id)}" title="删除">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+              </button>
+            </div>
+            <div class="card-top">
+              <div class="card-ic">${svgOf(it.icon)}</div>
+              <div class="card-body">
+                <div class="card-row">
+                  <span class="card-name">${esc(it.name)}</span>
+                  ${it.badge ? `<span class="badge ${isSh ? "sh" : ""}">${esc(it.badge)}</span>` : ""}
+                </div>
+                <p class="card-desc">${esc(it.desc || it.url)}</p>
+              </div>
+            </div>
+            <div class="card-ft">
+              ${stHtml}
+              <div class="chip-group">${rightHtml}</div>
+            </div>
+          </div>`;
+      }).join("");
+
+      let cyStripHtml = "";
+      if (isF && st.caiyun && st.caiyun.ok) {
+        const cyItem = (g.items || []).find((x) => x.live_metric === "caiyun");
+        const cyUrl = (cyItem && cyItem.url) || "#";
+        const cy = st.caiyun;
+        const list = Array.isArray(cy.list) ? cy.list : [];
+        const warnCnt = Number(cy.warning_accounts || 0);
+        const diffTotal = Number(cy.today_diff || 0);
+        const acctCards = list.length
+          ? list.map((a) => {
+              const h = a.health || (a.is_active ? "ok" : "off");
+              const stCls = h === "ok" ? "" : h;
+              const nameTxt = a.remark || a.phone_masked || ("账号 #" + a.id);
+              const phoneTxt = a.phone_masked || "";
+              const diffHtml = Number(a.today_diff || 0) > 0
+                ? `<span class="cy-delta">+${Number(a.today_diff).toLocaleString()}</span>`
+                : "";
+              return `<div class="cy-card ${h === "warn" ? "is-warn" : h === "off" ? "is-off" : ""}" data-suburl="${esc(cyUrl)}">
+                <div class="cy-top">
+                  <div class="cy-who">
+                    <span class="cy-dot ${stCls}"></span>
+                    <span class="cy-remark">${esc(nameTxt)}</span>
+                  </div>
+                  ${a.status_label ? `<span class="cy-tag ${stCls}">${esc(a.status_label)}</span>` : ""}
+                </div>
+                <div class="cy-bot">
+                  <span class="cy-phone">${esc(phoneTxt)}</span>
+                  <span class="cy-nums">
+                    ${diffHtml}
+                    <span class="cy-clouds">${Number(a.clouds || 0).toLocaleString()}<span class="cy-unit">云朵</span></span>
+                  </span>
+                </div>
+              </div>`;
+            }).join("")
+          : '<div class="cy-empty">暂无已登录账号，点击上方「移动云盘助手」卡片前往登录</div>';
+
+        cyStripHtml = `
+          <div class="cy-strip">
+            <div class="cy-strip-hd">
+              <span class="cy-strip-title">
+                <span>移动云盘多账号</span>
+                <span class="cy-strip-cnt">共 ${Number(cy.total_accounts || list.length || 0)} 号</span>
+                ${warnCnt > 0 ? `<span class="cy-warn-pill">${warnCnt} 异常</span>` : ""}
+              </span>
+              <span class="cy-strip-meta">
+                ${diffTotal > 0 ? `<span class="cy-diff">今日 +${diffTotal.toLocaleString()}</span>` : ""}
+                <span class="cy-sum-val">合计 ${Number(cy.clouds || 0).toLocaleString()} 云朵</span>
+              </span>
+            </div>
+            <div class="cy-grid">${acctCards}</div>
+          </div>`;
+      }
+
+      sections.push(`
+        <section class="section ${isF ? "featured" : ""}">
+          <div class="sec-hd">
+            <h2 class="sec-title"><span class="sec-bar"></span><span>${esc(g.name)}</span></h2>
+            <span class="sec-meta">${items.length} 项</span>
+          </div>
+          <div class="${isF ? "grid-featured" : "grid-regular"}">${cards}</div>
+          ${cyStripHtml}
+        </section>`);
+    }
+
+    main.innerHTML = sections.length ? sections.join("") : '<div class="empty">没有匹配的入口</div>';
+    notifyResize();
+  }
+
+  function renderAll(snap) {
+    if (!snap) return;
+    if (!snap.ok && SNAP && SNAP.ok && SNAP.config) {
+      toast(`${snap.error || "刷新失败"}（已保留当前列表）`, true);
+      return;
+    }
+    SNAP = snap;
+    if (snap.ok && snap.config) {
+      const gids = new Set((snap.config.groups || []).map((g) => g.id));
+      if (activeGroup !== "all" && !gids.has(activeGroup)) activeGroup = "all";
+      $("title").textContent = snap.config.title || "羊毛中控台";
+      $("sub").textContent = snap.config.subtitle || "";
+      const st = snap.status || {};
+      if (st.tunnel) {
+        $("tDot").className = "dot " + (st.tunnel.ok ? "ok" : "bad");
+        $("tTxt").textContent = st.tunnel.label || (st.tunnel.ok ? "出口隧道正常" : "出口隧道离线");
+      }
+      if (st.caiyun && st.caiyun.ok) {
+        const cy = st.caiyun;
+        const warnPart = Number(cy.warning_accounts || 0) > 0 ? ` (${cy.warning_accounts} 异常)` : "";
+        const diffPart = Number(cy.today_diff || 0) > 0 ? ` 今日+${Number(cy.today_diff).toLocaleString()}` : "";
+        $("cyTxt").textContent = `${cy.accounts} 号 / ${Number(cy.clouds).toLocaleString()} 云朵${diffPart}${warnPart}`;
+      }
+      if (st.summary) $("onTxt").textContent = `${st.summary.up} / ${st.summary.total}`;
+      const routeTxt = snap.route ? ` (${snap.route})` : "";
+      $("updTxt").textContent = `更新于 ${snap.fetched_at || ""}${routeTxt}`;
+      renderFrequent();
+      renderTabs();
+    }
+    renderMain();
+    if (snap.notice) toast(snap.notice, false);
+    if (!snap.ok && snap.error) toast(snap.error, true);
+  }
+
+  function doRefresh(force) {
+    const ic = $("refIc");
+    ic.classList.add("spin");
+    callAction("refresh", { force: !!force })
+      .then(renderAll)
+      .catch((e) => toast(e.message, true))
+      .finally(() => ic.classList.remove("spin"));
+  }
+
+  function openModal(gid, iid) {
+    if (!SNAP || !SNAP.config) return;
+    $("fGroup").innerHTML = (SNAP.config.groups || []).map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+    editingRef = iid ? { gid, iid } : null;
+    if (editingRef) {
+      const g = SNAP.config.groups.find((x) => x.id === gid);
+      const it = g && g.items.find((x) => x.id === iid);
+      if (!it) return;
+      $("mTitle").textContent = "编辑项目";
+      $("fGroup").value = gid;
+      $("fName").value = it.name || "";
+      $("fUrl").value = it.url || "";
+      $("fDesc").value = it.desc || "";
+      $("fBadge").value = it.badge || "";
+      $("fIcon").value = it.icon || "spark";
+      $("fAccent").value = it.accent || "#1E5EFF";
+      $("fProbe").value = it.probe_url || "";
+    } else {
+      $("mTitle").textContent = "添加项目";
+      $("itemForm").reset();
+      $("fGroup").value = activeGroup !== "all" ? activeGroup : (SNAP.config.groups[0]?.id || "wool");
+      $("fAccent").value = "#1E5EFF";
+      $("fIcon").value = "spark";
+    }
+    $("backdrop").classList.add("open");
+    $("fName").focus();
+  }
+  function closeModal() { $("backdrop").classList.remove("open"); }
+
+  // 事件绑定
+  $("btnWeb").onclick = () => openLink((SNAP && SNAP.portal_url) || "http://127.0.0.1:8888", "");
+  $("btnRefresh").onclick = () => doRefresh(true);
+  $("btnAdd").onclick = () => openModal(null, null);
+  $("btnCloseM").onclick = closeModal;
+  $("btnCancel").onclick = closeModal;
+  $("backdrop").onclick = (e) => { if (e.target === $("backdrop")) closeModal(); };
+
+  $("tabs").onclick = (e) => {
+    const b = e.target.closest("[data-gid]");
+    if (!b) return;
+    activeGroup = b.dataset.gid;
+    renderTabs();
+    renderMain();
+  };
+  $("freqStrip").onclick = (e) => {
+    const b = e.target.closest("[data-url]");
+    if (b) openLink(b.dataset.url, b.dataset.id);
+  };
+  $("main").onclick = (e) => {
+    const sub = e.target.closest("[data-suburl]");
+    if (sub) { e.stopPropagation(); openLink(sub.dataset.suburl, ""); return; }
+    const ed = e.target.closest("[data-edit]");
+    if (ed) { e.stopPropagation(); openModal(ed.dataset.gid, ed.dataset.edit); return; }
+    const dl = e.target.closest("[data-del]");
+    if (dl) {
+      e.stopPropagation();
+      const g = SNAP.config.groups.find((x) => x.id === dl.dataset.gid);
+      const it = g && g.items.find((x) => x.id === dl.dataset.del);
+      if (!it) return;
+      const nextCfg = JSON.parse(JSON.stringify(SNAP.config));
+      const ng = nextCfg.groups.find((x) => x.id === dl.dataset.gid);
+      ng.items = ng.items.filter((x) => x.id !== dl.dataset.del);
+      callAction("save_config", { config: nextCfg }).then(renderAll).catch((err) => toast(err.message, true));
+      return;
+    }
+    const card = e.target.closest(".card");
+    if (card && card.dataset.url) openLink(card.dataset.url, card.dataset.id);
+  };
+
+  $("itemForm").onsubmit = (e) => {
+    e.preventDefault();
+    const nextCfg = JSON.parse(JSON.stringify(SNAP.config));
+    const tGid = $("fGroup").value;
+    const item = {
+      id: editingRef ? editingRef.iid : ("srv-" + Date.now().toString(36)),
+      name: $("fName").value.trim(),
+      url: $("fUrl").value.trim(),
+      desc: $("fDesc").value.trim(),
+      badge: $("fBadge").value.trim(),
+      icon: $("fIcon").value,
+      accent: $("fAccent").value,
+      probe_url: $("fProbe").value.trim(),
+      links: []
+    };
+    if (editingRef) {
+      const og = nextCfg.groups.find((x) => x.id === editingRef.gid);
+      const idx = og ? og.items.findIndex((x) => x.id === editingRef.iid) : -1;
+      if (idx >= 0) {
+        item.links = og.items[idx].links || [];
+        if (og.items[idx].live_metric) item.live_metric = og.items[idx].live_metric;
+        if (editingRef.gid === tGid) og.items[idx] = item;
+        else { og.items.splice(idx, 1); nextCfg.groups.find((x) => x.id === tGid).items.push(item); }
+      }
+    } else {
+      nextCfg.groups.find((x) => x.id === tGid).items.push(item);
+    }
+    callAction("save_config", { config: nextCfg })
+      .then((res) => { closeModal(); renderAll(res); })
+      .catch((err) => toast(err.message, true));
+  };
+
+  $("qInput").oninput = (e) => { query = e.target.value.trim().toLowerCase(); renderMain(); };
+  $("qInput").onkeydown = (e) => {
+    if (e.key === "Enter") {
+      const first = document.querySelector("#main .card");
+      if (first) first.click();
+    } else if (e.key === "Escape") {
+      e.target.value = ""; query = ""; e.target.blur(); renderMain();
+    }
+  };
+  window.addEventListener("keydown", (e) => {
+    if (((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") ||
+        (e.key === "/" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA")) {
+      e.preventDefault(); $("qInput").focus(); $("qInput").select();
+    } else if (e.key === "Escape" && $("backdrop").classList.contains("open")) {
+      closeModal();
+    }
+  });
+
+  window.addEventListener("message", (ev) => {
+    const msg = ev.data;
+    if (!msg || msg.jsonrpc !== "2.0") return;
+    if (msg.id != null && !msg.method && pending.has(msg.id)) {
+      const p = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) p.reject(new Error(msg.error.message || "RPC Error"));
+      else p.resolve(msg.result);
+    } else if (msg.method === "ping" && msg.id != null) {
+      window.parent.postMessage({ jsonrpc: "2.0", id: msg.id, result: {} }, "*");
+    } else if (msg.method === "ui/notifications/host-context-changed") {
+      applyHostContext(msg.params);
+    } else if (msg.method === "ui/notifications/tool-result" && msg.params && msg.params.structuredContent) {
+      renderAll(msg.params.structuredContent);
+    }
+  });
+
+  rpcRequest("ui/initialize", {
+    protocolVersion: "2026-01-26",
+    appInfo: { name: "羊毛中控台", version: "1.0.0" },
+    appCapabilities: {}
+  }).then((res) => {
+    if (res && res.hostContext) applyHostContext(res.hostContext);
+    rpcNotify("ui/notifications/initialized", {});
+    doRefresh(false);
+  }).catch((e) => toast("初始化失败: " + e.message, true));
+})();
+</script>
+</body>
+</html>

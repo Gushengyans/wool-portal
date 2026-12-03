@@ -618,6 +618,55 @@
     @media (hover: none) {
       .card-ops { opacity: 1; }
     }
+    .live-chip.warn { background: rgba(220,38,38,.12); color: #dc2626; }
+    .cy-strip {
+      margin-top: 12px;
+      background: var(--surface, #fff);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .cy-strip-hd {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .cy-strip-title { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink-1); white-space: nowrap; }
+    .cy-strip-cnt { font-size: 11.5px; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
+    .cy-strip-meta { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .cy-sum-val { font-size: 13.5px; font-weight: 800; color: var(--brand); white-space: nowrap; }
+    .cy-diff { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: rgba(13,159,110,.12); color: #059669; white-space: nowrap; }
+    .cy-warn-pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(220,38,38,.12); color: #dc2626; white-space: nowrap; }
+    .cy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 9px; }
+    .cy-card {
+      background: var(--bg-subtle, #f8fafc);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex; flex-direction: column; gap: 7px;
+      text-decoration: none; color: inherit;
+      transition: border-color .15s, background .15s;
+    }
+    .cy-card:hover { border-color: var(--brand); background: var(--surface, #fff); }
+    .cy-card.is-warn { border-color: rgba(217,119,6,.45); }
+    .cy-card.is-off { border-color: rgba(220,38,38,.45); opacity: .88; }
+    .cy-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .cy-who { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+    .cy-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: #10b981; }
+    .cy-dot.warn { background: #d97706; }
+    .cy-dot.off { background: #ef4444; }
+    .cy-remark { font-size: 13.5px; font-weight: 700; color: var(--ink-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cy-tag { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 5px; background: var(--surface, #fff); border: 1px solid var(--border); color: var(--ink-3); white-space: nowrap; flex-shrink: 0; }
+    .cy-tag.warn { background: rgba(217,119,6,.12); border-color: transparent; color: #b45309; }
+    .cy-tag.off { background: rgba(220,38,38,.12); border-color: transparent; color: #dc2626; }
+    .cy-bot { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+    .cy-phone { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+    .cy-nums { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+    .cy-clouds { font-size: 14.5px; font-weight: 800; color: var(--ink-1); white-space: nowrap; }
+    .cy-unit { font-size: 11px; font-weight: 500; color: var(--ink-3); margin-left: 2px; }
+    .cy-delta { font-size: 11.5px; font-weight: 700; color: #059669; white-space: nowrap; }
+    .cy-empty { font-size: 12px; color: var(--ink-3); padding: 4px 0; }
   </style>
 </head>
 <body>
@@ -861,9 +910,13 @@
     if (c && c.enabled) {
       $("caiyunWrap").classList.remove("hidden");
       $("caiyunDiv").classList.remove("hidden");
-      $("caiyunText").textContent = c.ok
-        ? `${c.accounts} 个账号 / ${Number(c.clouds).toLocaleString()} 云朵`
-        : "等待数据";
+      if (c.ok) {
+        const diffPart = Number(c.today_diff || 0) > 0 ? ` 今日+${Number(c.today_diff).toLocaleString()}` : "";
+        const warnPart = Number(c.warning_accounts || 0) > 0 ? ` (${c.warning_accounts} 异常)` : "";
+        $("caiyunText").textContent = `${c.accounts} 号 / ${Number(c.clouds).toLocaleString()} 云朵${diffPart}${warnPart}`;
+      } else {
+        $("caiyunText").textContent = "等待数据";
+      }
     } else {
       $("caiyunWrap").classList.add("hidden");
       $("caiyunDiv").classList.add("hidden");
@@ -951,7 +1004,11 @@
         const isHl = isFeatured;
         let rightFoot = "";
         if (it.live_metric === "caiyun" && STATUS.caiyun && STATUS.caiyun.enabled && STATUS.caiyun.ok) {
-          rightFoot += `<span class="live-chip">${Number(STATUS.caiyun.clouds).toLocaleString()} 云朵</span>`;
+          const cy = STATUS.caiyun;
+          const warnCnt = Number(cy.warning_accounts || 0);
+          rightFoot += warnCnt > 0
+            ? `<span class="live-chip warn">${warnCnt} 号异常</span>`
+            : `<span class="live-chip">${Number(cy.accounts || 0)} 号 / ${Number(cy.clouds || 0).toLocaleString()} 云朵</span>`;
         }
         if (Array.isArray(it.links) && it.links.length) {
           rightFoot += it.links.map((lk) =>
@@ -986,6 +1043,59 @@
           </div>`;
       }).join("");
 
+      let cyStripHtml = "";
+      if (isFeatured && STATUS.caiyun && STATUS.caiyun.enabled && STATUS.caiyun.ok) {
+        const cyItem = (g.items || []).find((x) => x.live_metric === "caiyun");
+        const cyUrl = (cyItem && cyItem.url) || "#";
+        const cy = STATUS.caiyun;
+        const list = Array.isArray(cy.list) ? cy.list : [];
+        const warnCnt = Number(cy.warning_accounts || 0);
+        const diffTotal = Number(cy.today_diff || 0);
+        const acctCards = list.length
+          ? list.map((a) => {
+              const h = a.health || (a.is_active ? "ok" : "off");
+              const stCls = h === "ok" ? "" : h;
+              const nameTxt = a.remark || a.phone_masked || ("账号 #" + a.id);
+              const phoneTxt = a.phone_masked || "";
+              const diffHtml = Number(a.today_diff || 0) > 0
+                ? `<span class="cy-delta">+${Number(a.today_diff).toLocaleString()}</span>`
+                : "";
+              return `<a class="cy-card ${h === "warn" ? "is-warn" : h === "off" ? "is-off" : ""}" href="${esc(cyUrl)}" target="_blank" rel="noopener">
+                <div class="cy-top">
+                  <div class="cy-who">
+                    <span class="cy-dot ${stCls}"></span>
+                    <span class="cy-remark">${esc(nameTxt)}</span>
+                  </div>
+                  ${a.status_label ? `<span class="cy-tag ${stCls}">${esc(a.status_label)}</span>` : ""}
+                </div>
+                <div class="cy-bot">
+                  <span class="cy-phone">${esc(phoneTxt)}</span>
+                  <span class="cy-nums">
+                    ${diffHtml}
+                    <span class="cy-clouds">${Number(a.clouds || 0).toLocaleString()}<span class="cy-unit">云朵</span></span>
+                  </span>
+                </div>
+              </a>`;
+            }).join("")
+          : '<div class="cy-empty">暂无已登录账号，点击上方卡片前往登录</div>';
+
+        cyStripHtml = `
+          <div class="cy-strip">
+            <div class="cy-strip-hd">
+              <span class="cy-strip-title">
+                <span>移动云盘多账号</span>
+                <span class="cy-strip-cnt">共 ${Number(cy.total_accounts || list.length || 0)} 号</span>
+                ${warnCnt > 0 ? `<span class="cy-warn-pill">${warnCnt} 异常</span>` : ""}
+              </span>
+              <span class="cy-strip-meta">
+                ${diffTotal > 0 ? `<span class="cy-diff">今日 +${diffTotal.toLocaleString()}</span>` : ""}
+                <span class="cy-sum-val">合计 ${Number(cy.clouds || 0).toLocaleString()} 云朵</span>
+              </span>
+            </div>
+            <div class="cy-grid">${acctCards}</div>
+          </div>`;
+      }
+
       sections.push(`
         <section class="section ${isFeatured ? "featured" : ""}">
           <div class="section-head">
@@ -993,6 +1103,7 @@
             <span class="section-meta">${items.length} 项</span>
           </div>
           <div class="${isFeatured ? "grid-featured" : "grid-regular"}">${cards}</div>
+          ${cyStripHtml}
         </section>
       `);
     }
