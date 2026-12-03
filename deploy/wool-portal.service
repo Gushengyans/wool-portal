@@ -1,0 +1,25 @@
+[Unit]
+Description=Wool Portal (Personal Services & Automation Hub)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/wool-portal
+# 建议绑定为本机局域网 IP 或 Tailscale IP（不要暴露公网）
+Environment=PORTAL_HOST=127.0.0.1
+Environment=PORTAL_PORT=8888
+Environment=PORTAL_DATA_DIR=/opt/wool-portal
+# 可选：按需开启隧道健康监测（不配则自动隐藏）
+# Environment=PORTAL_TUNNEL_HOST=172.28.0.1
+# Environment=PORTAL_TUNNEL_PORT=10808
+# Environment=PORTAL_TUNNEL_LABEL=上海移动隧道
+# 可选：按需联动 caiyun-fnos 显示实时云朵数（不配则自动隐藏）
+# Environment=PORTAL_CAIYUN_ENV=/opt/caiyun-stack/.env
+# Environment=PORTAL_CAIYUN_MYSQL_CONTAINER=caiyun-mysql
+ExecStart=/usr/bin/python3 /opt/wool-portal/app.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
