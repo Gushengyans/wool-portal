@@ -1,0 +1,8 @@
+# 个人实际服务清单与点击统计（防误提交真实内网/Tailscale IP）
+services.json
+visits.json
+*.json.tmp
+.env
+__pycache__/
+*.pyc
+.DS_Store
