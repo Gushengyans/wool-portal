@@ -1,0 +1,23 @@
+services:
+  wool-portal:
+    build: .
+    container_name: wool-portal
+    restart: unless-stopped
+    ports:
+      # 建议只绑定内网或 Tailscale IP，避免公网裸奔，例如 "100.64.0.10:8888:8888"
+      - "${PORTAL_BIND:-127.0.0.1}:${PORTAL_PORT:-8888}:8888"
+    environment:
+      PORTAL_HOST: "0.0.0.0"
+      PORTAL_PORT: "8888"
+      PORTAL_DATA_DIR: "/data"
+      # 可选：监听代理出口隧道健康状态（留空则不显示隧道状态项）
+      PORTAL_TUNNEL_HOST: "${PORTAL_TUNNEL_HOST:-}"
+      PORTAL_TUNNEL_PORT: "${PORTAL_TUNNEL_PORT:-}"
+      PORTAL_TUNNEL_LABEL: "${PORTAL_TUNNEL_LABEL:-出口隧道}"
+    volumes:
+      - ./data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
