@@ -1,0 +1,125 @@
+{
+  "title": "羊毛中控台",
+  "subtitle": "个人自动化脚本与自托管服务一站式导航面板",
+  "groups": [
+    {
+      "id": "wool",
+      "name": "薅羊毛主力",
+      "featured": true,
+      "items": [
+        {
+          "id": "caiyun",
+          "name": "移动云盘助手",
+          "desc": "每日自动签到、任务跑批与自动续期，支持独立通知设置面板",
+          "url": "http://192.168.1.10:8790",
+          "probe_url": "http://192.168.1.10:8790/",
+          "icon": "cloud",
+          "accent": "#1E5EFF",
+          "badge": "自动签到",
+          "live_metric": "caiyun",
+          "links": [
+            { "label": "通知设置", "url": "http://192.168.1.10:8790/notify/" }
+          ]
+        },
+        {
+          "id": "qinglong",
+          "name": "青龙面板",
+          "desc": "定时任务调度主力，集中管理各类 Python / Node.js 自动化脚本",
+          "url": "http://192.168.1.10:5700",
+          "probe_url": "http://192.168.1.10:5700/",
+          "icon": "dragon",
+          "accent": "#0D9F6E",
+          "badge": "定时调度",
+          "links": []
+        },
+        {
+          "id": "yyb-go",
+          "name": "应用签到助手",
+          "desc": "账号保活、扫码托管及每日积分任务自动化执行台",
+          "url": "http://192.168.1.10:8000",
+          "probe_url": "http://192.168.1.10:8000/",
+          "icon": "spark",
+          "accent": "#D97706",
+          "badge": "每日任务",
+          "links": []
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "name": "AI 与工作台",
+      "featured": false,
+      "items": [
+        {
+          "id": "ai-gateway",
+          "name": "AI 模型网关",
+          "desc": "多渠道大模型分组路由、额度看板与统一 API 入口",
+          "url": "http://192.168.1.20:3000",
+          "probe_url": "",
+          "icon": "bird",
+          "accent": "#E11D48",
+          "badge": "局域网",
+          "links": []
+        },
+        {
+          "id": "api-hub",
+          "name": "API 聚合面板",
+          "desc": "令牌分发、接口转发与请求监控后台",
+          "url": "http://100.64.0.10:8081",
+          "probe_url": "",
+          "icon": "layers",
+          "accent": "#0284C7",
+          "badge": "云端",
+          "links": []
+        }
+      ]
+    },
+    {
+      "id": "network",
+      "name": "网络与云端工具",
+      "featured": false,
+      "items": [
+        {
+          "id": "substore",
+          "name": "Sub-Store 订阅管理",
+          "desc": "节点订阅整理、分流规则定制与健康筛选工具",
+          "url": "http://100.64.0.10:3001",
+          "probe_url": "",
+          "icon": "globe",
+          "accent": "#0891B2",
+          "badge": "云端",
+          "links": []
+        },
+        {
+          "id": "lucky",
+          "name": "Lucky 反代管理",
+          "desc": "反向代理、SSL 证书自动签发与端口转发面板",
+          "url": "http://100.64.0.10:16601",
+          "probe_url": "",
+          "icon": "shield",
+          "accent": "#059669",
+          "badge": "云端",
+          "links": []
+        }
+      ]
+    },
+    {
+      "id": "homelab",
+      "name": "内网与 NAS",
+      "featured": false,
+      "items": [
+        {
+          "id": "nas",
+          "name": "NAS 主机后台",
+          "desc": "存储阵列、Docker 容器与家庭影音宿主机管理界面",
+          "url": "http://192.168.1.5",
+          "probe_url": "",
+          "icon": "server",
+          "accent": "#EA580C",
+          "badge": "局域网",
+          "links": []
+        }
+      ]
+    }
+  ]
+}
